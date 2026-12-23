@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "livecricket"
+version = "0.1.0"
+description = "Fault-tolerant real-time cricket data pipeline"
+requires-python = ">=3.11"
+dependencies = ["fastapi==0.115.6", "uvicorn[standard]==0.34.0", "sqlalchemy==2.0.36", "alembic==1.14.0", "pydantic-settings==2.7.1", "psycopg[binary]==3.2.3"]
+
+[project.optional-dependencies]
+test = ["pytest==8.3.4", "httpx==0.28.1", "pytest-cov==6.0.0"]
+load = ["locust==2.32.6"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.setuptools.packages.find]
+include = ["app*"]

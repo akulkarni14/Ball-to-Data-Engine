@@ -1,0 +1,17 @@
+Metadata-Version: 2.4
+Name: livecricket
+Version: 0.1.0
+Summary: Fault-tolerant real-time cricket data pipeline
+Requires-Python: >=3.11
+Requires-Dist: fastapi==0.115.6
+Requires-Dist: uvicorn[standard]==0.34.0
+Requires-Dist: sqlalchemy==2.0.36
+Requires-Dist: alembic==1.14.0
+Requires-Dist: pydantic-settings==2.7.1
+Requires-Dist: psycopg[binary]==3.2.3
+Provides-Extra: test
+Requires-Dist: pytest==8.3.4; extra == "test"
+Requires-Dist: httpx==0.28.1; extra == "test"
+Requires-Dist: pytest-cov==6.0.0; extra == "test"
+Provides-Extra: load
+Requires-Dist: locust==2.32.6; extra == "load"

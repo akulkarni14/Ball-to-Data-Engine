@@ -1,0 +1,1 @@
+Run `alembic upgrade head` for schema management. The application still calls `create_all()` on startup to keep the zero-setup SQLite demo convenient; production deployments should run migrations before starting the API.

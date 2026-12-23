@@ -1,0 +1,343 @@
+# Build LiveCricket: A Fault-Tolerant Real-Time Cricket Data Pipeline
+
+## Role
+Act as a senior backend engineer and software architect. Build a complete, working, well-tested portfolio project that demonstrates production-minded software engineering for live sports data systems.
+
+The project is intended to strengthen my application for a Software Engineer role at Kadamba, a sports technology company. Its application specifically asks how I would handle failures when processing ball-by-ball cricket data in real time.
+
+Build a functional implementation, not just a plan, pseudocode, or a collection of placeholder files.
+
+## 1. Project Objective
+
+Build **LiveCricket**, a backend system that simulates a live cricket match, processes ball-by-ball events, calculates the match score, broadcasts updates to connected clients, and recovers correctly after failures.
+
+The system must demonstrate:
+- Reliable event ingestion and validation.
+- Correct cricket scoring.
+- Idempotent event processing.
+- Detection of duplicate, missing, and out-of-order events.
+- Persistent event history and crash recovery.
+- Real-time score updates.
+- Automated testing and performance measurement.
+
+Keep the scope achievable for one developer working on the project over approximately 5–7 days.
+
+## 2. Technology Stack
+
+Use:
+- Python 3.12 or a compatible stable Python version.
+- FastAPI for REST APIs and WebSockets.
+- PostgreSQL for persistent storage.
+- SQLAlchemy 2.x for database access and Alembic for migrations.
+- Pydantic for request validation.
+- pytest for unit and integration testing.
+- Docker and Docker Compose for local deployment.
+- Locust or an equivalent lightweight tool for load testing.
+- A simple HTML, CSS, and JavaScript frontend for viewing a live match.
+- GitHub Actions for automated tests.
+
+Use stable, mutually compatible dependencies and pin them appropriately.
+
+Do not introduce Kafka, Kubernetes, microservices, paid APIs, or cloud infrastructure unless genuinely necessary. Start with a modular monolith and an in-process event dispatcher. Document how the architecture could evolve for larger workloads.
+
+## 3. Architecture
+
+Implement the following logical components:
+
+### A. Event Ingestion API
+Accept a delivery event containing:
+- Unique event ID.
+- Match ID.
+- Innings number.
+- Event sequence number.
+- Over and delivery identifiers.
+- Striker and non-striker.
+- Bowler.
+- Batter runs.
+- Extra type and extra runs.
+- Wicket information, if applicable.
+- Event creation timestamp.
+
+Use explicit Pydantic models, strict validation, meaningful HTTP status codes, and useful error messages.
+
+Support both individual event submission and an appropriate batch-ingestion endpoint if time permits.
+
+### B. Cricket Scoring Engine
+Implement scoring as a pure, independently testable Python component.
+
+Handle:
+- Dot balls and batter runs.
+- Boundaries.
+- Wides.
+- No-balls.
+- Byes and leg-byes.
+- Wickets.
+- Legal-delivery counting.
+- Over progression.
+- Innings totals and wickets.
+- Batter and bowler statistics where applicable.
+
+Clearly distinguish total runs, batter runs, extras, legal deliveries, and wickets.
+
+Do not assume every delivery increments the legal-ball count. Wides and no-balls must be handled according to the documented scoring rules.
+
+Document assumptions about run-outs, dismissal types, and complex cases. Avoid pretending to implement every cricket law if the MVP does not support it.
+
+### C. Event Processing and Ordering
+Implement:
+- Idempotent processing using unique event IDs.
+- Sequence-number checks per match and innings.
+- Detection of duplicate events.
+- Detection of sequence gaps.
+- Safe handling of out-of-order events.
+- Explicit rejection or quarantine of invalid events.
+- Transactional persistence of accepted events and score-state changes.
+
+A repeated event must never increment the score twice.
+
+Do not silently discard an event that arrives out of order. Define a clear policy: buffer or reject it for later retry, report the gap, and provide a reconciliation or replay mechanism.
+
+Use PostgreSQL transactions and suitable uniqueness constraints to protect against concurrent submissions. Do not rely only on in-memory checks.
+
+### D. Persistent Storage
+Create appropriate database models and migrations for:
+- Matches.
+- Innings.
+- Delivery events.
+- Current score state.
+- Event-processing or sequence status, if needed.
+
+The accepted event history must be the source of truth. Current score state can be stored as a projection for efficient reads.
+
+Design processing so that a transaction cannot commit a delivery without its corresponding score-state update, or vice versa.
+
+### E. Real-Time Updates
+Implement WebSocket endpoints that allow clients to subscribe to a match.
+
+After a delivery is successfully committed:
+- Publish the updated score.
+- Include the match ID and event sequence.
+- Keep the payload schema documented.
+- Handle client disconnects gracefully.
+- Allow reconnecting clients to fetch the latest authoritative score.
+
+Never broadcast an event as successfully processed before its database transaction commits.
+
+For the MVP, an in-process dispatcher is acceptable. Clearly document that it does not distribute messages across multiple application instances and describe how a durable message broker or transactional outbox could address this later.
+
+### F. Recovery and Reconciliation
+Implement a recovery workflow that:
+- Reconstructs match state from accepted delivery events.
+- Can rebuild a stored score projection.
+- Detects inconsistencies between replayed and persisted scores.
+- Can recover after the application restarts.
+- Does not double-count events during replay.
+
+Provide a documented development command or administrative endpoint for replaying a match. Protect administrative actions appropriately and do not expose destructive operations publicly without safeguards.
+
+## 4. REST API
+
+Implement and document endpoints similar to:
+
+- POST /api/v1/matches
+- GET /api/v1/matches
+- GET /api/v1/matches/{match_id}
+- POST /api/v1/matches/{match_id}/events
+- GET /api/v1/matches/{match_id}/events
+- GET /api/v1/matches/{match_id}/scorecard
+- GET /api/v1/matches/{match_id}/health
+- POST /api/v1/matches/{match_id}/reconcile
+
+Also provide a WebSocket endpoint such as:
+
+- WS /ws/matches/{match_id}
+
+Adjust the routes if a different structure is cleaner. Use pagination for event history and appropriate validation for query parameters.
+
+The health endpoint must distinguish application health from match-data integrity. Do not report a match as correct merely because the server is running.
+
+## 5. Live Match Simulator
+
+Build a simulator that replays a sample innings one delivery at a time.
+
+Requirements:
+- Configurable delivery interval.
+- Ability to pause and resume.
+- Deterministic replay from a supplied event sequence.
+- Ability to inject duplicate events.
+- Ability to inject delayed or out-of-order events.
+- Ability to simulate missing events and application restarts.
+- Clear logs describing the injected failure and system response.
+
+Do not fabricate real-time provider integrations. Use locally supplied or generated sample events, and label the demonstration as a simulation.
+
+If you use historical cricket data, verify its licensing and attribution requirements. Keep sample fixtures small and ensure the project runs without downloading a large dataset.
+
+## 6. Frontend
+
+Create a clean, responsive dashboard showing:
+- Teams and innings.
+- Total runs and wickets.
+- Overs and legal balls.
+- Current batter and bowler statistics where supported.
+- Recent deliveries and commentary.
+- WebSocket connection status.
+- Last update timestamp.
+- Data-integrity warnings or detected sequence gaps.
+
+Include controls to start, pause, and resume the local match simulation.
+
+Keep the UI simple and functional. The backend's correctness and reliability are more important than elaborate visual effects.
+
+## 7. Testing Requirements
+
+Write meaningful tests, not just basic happy-path tests.
+
+### Scoring tests
+Test dot balls, singles, boundaries, wides, no-balls, byes, leg-byes, wickets, over progression, and innings totals.
+
+### Reliability tests
+Test:
+- The same event submitted twice.
+- Two concurrent submissions of the same event.
+- Out-of-order sequence numbers.
+- Missing sequence numbers.
+- Invalid event payloads.
+- Database failure during processing.
+- Application restart and state recovery.
+- Replay without double-counting.
+- WebSocket clients reconnecting.
+- Score projection mismatches and reconciliation.
+
+Use deterministic fixtures and an isolated test database. Do not rely on arbitrary sleeps for correctness.
+
+For complex cricket scoring, explicitly document which dismissal and extra-run combinations are supported.
+
+## 8. Performance Testing
+
+Create a reproducible load-testing script using Locust or a suitable alternative.
+
+Measure:
+- Events processed per second.
+- API p50, p95, and p99 latency.
+- Error rate.
+- Duplicate-event handling.
+- Score-query latency under load.
+
+Make concurrency and event volume configurable.
+
+Run a modest local benchmark if the environment allows it. Report actual measurements and test conditions. Never invent performance numbers or claim production-scale reliability based on a small local test.
+
+## 9. Observability and Engineering Quality
+
+Add:
+- Structured application logs.
+- Request IDs or correlation IDs.
+- Event-processing logs.
+- Error and retry visibility.
+- Health checks.
+- Clear configuration through environment variables.
+- Secure handling of database credentials.
+- Consistent error response formats.
+- Database indexes and constraints where appropriate.
+
+Do not log secrets. Avoid broad exception handlers that hide failures.
+
+## 10. Repository Structure
+
+Use a maintainable structure similar to:
+
+app/
+  api/
+  core/
+  db/
+  models/
+  schemas/
+  services/
+    scoring.py
+    event_processor.py
+    replay.py
+    reconciliation.py
+  websocket/
+  main.py
+
+tests/
+  unit/
+  integration/
+  fixtures/
+
+frontend/
+scripts/
+migrations/
+docs/
+Dockerfile
+docker-compose.yml
+.env.example
+.gitignore
+README.md
+pyproject.toml
+
+Adapt this layout if there is a clear technical reason, but maintain separation between API handlers, scoring rules, persistence, and event-processing logic.
+
+## 11. Documentation and Portfolio Presentation
+
+Write a professional README that includes:
+- Project purpose and engineering problems addressed.
+- Architecture diagram using Mermaid.
+- Setup instructions.
+- Docker-based startup instructions.
+- Database migration commands.
+- Sample API requests and responses.
+- A sample live-match workflow.
+- Failure-injection demonstrations.
+- Testing instructions.
+- Load-testing instructions.
+- Actual benchmark results, when available.
+- Known limitations and design trade-offs.
+- Future improvements.
+
+Create a short engineering design document explaining:
+1. How duplicate events are prevented.
+2. How out-of-order and missing events are handled.
+3. How database transactions preserve consistency.
+4. How match state is recovered after a crash.
+5. How real-time updates remain consistent with persisted state.
+6. What would change when scaling to multiple application instances.
+
+Include a Mermaid sequence diagram for event ingestion and a diagram for crash recovery.
+
+Do not claim the system is production-ready merely because it runs locally.
+
+## 12. Implementation Workflow
+
+First inspect the existing repository and its conventions. If the repository is empty, initialize it cleanly. Do not overwrite existing work without understanding it.
+
+Then:
+1. Present a concise implementation plan and proposed directory structure.
+2. Implement the smallest end-to-end working version.
+3. Implement the scoring engine and its tests.
+4. Add persistent event ingestion and idempotency.
+5. Add sequence-gap handling and replay/reconciliation.
+6. Add WebSocket updates and the simulator.
+7. Add the frontend, Docker setup, CI, and load tests.
+8. Run the available tests and resolve failures.
+9. Verify the setup instructions against the actual implementation.
+10. Summarize the delivered features, test results, limitations, and commands to run the project.
+
+Do not stop after creating the plan. Continue implementing and validating the project. If a dependency, database, or environment limitation prevents a test from running, explain it precisely and complete the other available checks.
+
+Prioritize correctness, readable code, meaningful tests, and a working demonstration over adding more features.
+
+## Definition of Done
+
+The project is complete when:
+- A developer can start it using documented instructions.
+- A simulated innings can be ingested and displayed.
+- Cricket scoring is covered by automated tests.
+- Duplicate events do not change the score twice.
+- Out-of-order events are handled according to a documented policy.
+- Match state can be rebuilt from the event history.
+- Clients receive real-time updates after successful commits.
+- Failure scenarios are reproducible and documented.
+- The available test suite passes.
+- No fabricated benchmarks, unimplemented features, or unsupported reliability claims appear in the documentation.
