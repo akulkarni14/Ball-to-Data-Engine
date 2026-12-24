@@ -1,1 +1,1 @@
-"""LiveCricket application package."""
+"""Ball to Data Engine application package."""

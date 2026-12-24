@@ -23,7 +23,7 @@ async def lifespan(app: FastAPI):
     yield
 
 
-app = FastAPI(title="LiveCricket", version="0.1.0", lifespan=lifespan)
+app = FastAPI(title="Ball to Data Engine", version="0.1.0", lifespan=lifespan)
 app.mount("/dashboard", StaticFiles(directory="frontend", html=True), name="dashboard")
 
 
