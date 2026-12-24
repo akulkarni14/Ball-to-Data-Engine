@@ -1,6 +1,6 @@
-# LiveCricket
+# Ball to Data Engine
 
-LiveCricket is a small, fault-tolerant real-time cricket pipeline. It validates ball-by-ball events, applies cricket scoring rules, persists accepted history and a score projection in one transaction, and publishes committed scores to WebSocket clients.
+Ball to Data Engine is a fault-tolerant real-time cricket data pipeline. It transforms ball-by-ball events into validated match history, live score projections, player statistics, and WebSocket updates.
 
 ## Run locally
 
